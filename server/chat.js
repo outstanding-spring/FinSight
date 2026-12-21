@@ -69,6 +69,24 @@ function outputText(output) {
     .filter(Boolean).join('\n');
 }
 
+function openaiErrorMessage(status, code, retryAfter) {
+  if (status === 401 || status === 403) return 'OpenAI API 사용 권한 또는 모델 설정을 확인해주세요.';
+  if (status !== 429) return 'OpenAI 응답을 받지 못했습니다. 모델 설정과 연결 상태를 확인해주세요.';
+  if (['credit_balance_exhausted', 'insufficient_quota'].includes(code)) {
+    return 'OpenAI API 잔액 또는 사용 한도를 확인해주세요. API 결제는 ChatGPT 구독과 별도입니다.';
+  }
+  if (['organization_spend_limit_exceeded', 'project_spend_limit_exceeded', 'api_key_spend_limit_exceeded', 'organization_usage_limit_exceeded'].includes(code)) {
+    return 'OpenAI 조직, 프로젝트 또는 API 키의 사용 한도에 도달했습니다. 해당 계정의 한도를 확인해주세요.';
+  }
+  if (['rate_limit_exceeded', 'slow_down'].includes(code)) {
+    const seconds = Number(retryAfter);
+    return Number.isFinite(seconds) && seconds > 0
+      ? 'OpenAI 요청 속도 제한입니다. 약 ' + Math.ceil(seconds) + '초 후 다시 시도해주세요.'
+      : 'OpenAI 요청 속도 제한입니다. 잠시 후 다시 시도해주세요.';
+  }
+  return 'OpenAI API가 429를 반환했습니다. 결제 잔액, 사용 한도 또는 요청 속도를 확인해주세요.';
+}
+
 export async function answerChat(messages, { openaiKey, dartKey, model }) {
   const input = messages.map(({ role, content }) => ({ role, content }));
   const sources = [];
@@ -96,9 +114,8 @@ export async function answerChat(messages, { openaiKey, dartKey, model }) {
       signal,
     });
     if (!response.ok) {
-      if (response.status === 401 || response.status === 403) throw new Error('OpenAI API 키 또는 모델 사용 권한을 확인해주세요.');
-      if (response.status === 429) throw new Error('OpenAI API 사용량 한도에 도달했습니다. 잠시 후 다시 시도해주세요.');
-      throw new Error('OpenAI 응답을 받지 못했습니다. 모델 설정과 연결 상태를 확인해주세요.');
+      const payload = await response.json().catch(() => null);
+      throw new Error(openaiErrorMessage(response.status, payload?.error?.code, response.headers.get('retry-after')));
     }
     const result = await response.json();
     const output = Array.isArray(result.output) ? result.output : [];
