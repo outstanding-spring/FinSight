@@ -1,7 +1,7 @@
 import dotenv from 'dotenv';
 import path from 'node:path';
 import express from 'express';
-import { getFinancials, searchCompanies } from './dart.js';
+import { getCompanyIndustry, getFinancials, searchCompanies } from './dart.js';
 import { answerChat } from './chat.js';
 
 dotenv.config({ path: path.resolve(process.cwd(), '.env.local') });
@@ -24,7 +24,11 @@ app.get('/api/dart/companies', async (req, res) => {
 });
 app.get('/api/dart/financials', async (req, res) => {
   try {
-    return res.json(await getFinancials(req.query, dartKey));
+    const [financials, industryCode] = await Promise.all([
+      getFinancials(req.query, dartKey),
+      getCompanyIndustry(String(req.query.corpCode || ''), dartKey).catch(() => ''),
+    ]);
+    return res.json({ ...financials, industryCode });
   } catch (error) {
     return res.status(400).json({ error: error.message || 'DART 재무제표 조회에 실패했습니다.' });
   }

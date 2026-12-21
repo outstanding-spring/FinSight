@@ -1,6 +1,6 @@
 const rules = {
-  revenue: { label: '매출액', statements: ['IS', 'CIS'], ids: ['ifrs-full_Revenue'], names: ['매출액', '영업수익', '수익(매출액)'] },
-  operatingIncome: { label: '영업이익', statements: ['IS', 'CIS'], ids: ['dart_OperatingIncomeLoss', 'ifrs-full_ProfitLossFromOperatingActivities'], names: ['영업이익', '영업이익(손실)', '영업손실'] },
+  revenue: { label: '매출액', statements: ['IS', 'CIS'], ids: ['ifrs-full_Revenue'], names: ['매출액', '영업수익', '수익(매출액)', '매출액(영업수익)', '영업수익합계', '총영업수익'] },
+  operatingIncome: { label: '영업이익', statements: ['IS', 'CIS'], ids: ['dart_OperatingIncomeLoss', 'ifrs-full_ProfitLossFromOperatingActivities'], names: ['영업이익', '영업이익(손실)', '영업손실', '영업손익'] },
   netIncome: {
     label: '당기순이익', statements: ['IS', 'CIS'], ids: ['ifrs-full_ProfitLoss'],
     names: ['당기순이익', '분기순이익', '반기순이익', '연결당기순이익', '연결분기순이익', '연결반기순이익',
@@ -60,7 +60,16 @@ function relatedNames(list, key) {
     .map(item => item.account_nm))].slice(0, 3);
 }
 
-export function mapDartAccounts(list, reportCode, rows) {
+function financialIndustryEvidence(list, industryCode) {
+  const sector = { '64': '금융업', '65': '보험 및 연금업', '66': '금융 및 보험 관련 서비스업' }[String(industryCode || '').slice(0, 2)];
+  if (!sector) return null;
+  const names = [...new Set(list.filter(item => ['IS', 'CIS'].includes(item.sj_div)
+    && /^(보험수익|재보험수익|이자수익|순이자손익|수수료수익|순수수료수익|투자서비스수익|보험금융수익)/.test(normalize(item.account_nm)))
+    .map(item => item.account_nm))].slice(0, 3);
+  return names.length ? { sector, names } : null;
+}
+
+export function mapDartAccounts(list, reportCode, rows, { industryCode } = {}) {
   const mapped = {};
   const issues = [];
   const annual = reportCode === '11011';
@@ -69,9 +78,18 @@ export function mapDartAccounts(list, reportCode, rows) {
     const account = findDartAccount(list, row.key);
     if (!account) {
       if (row.required) {
+        const industry = row.key === 'revenue' ? financialIndustryEvidence(list, industryCode) : null;
+        if (industry) {
+          issues.push({
+            key: row.key, label: row.label, kind: 'industry',
+            reason: industry.sector + ' 공시에는 ' + industry.names.join(', ')
+              + ' 등의 수익 항목이 표시되고 매출액·영업수익 합계 계정은 확인되지 않았습니다. 매출액 기반 지표는 계산하지 않습니다.',
+          });
+          continue;
+        }
         const related = relatedNames(list, row.key);
         issues.push({
-          key: row.key, label: row.label,
+          key: row.key, label: row.label, kind: 'unmatched',
           reason: '조회한 재무제표에서 대응 계정을 찾지 못했습니다.'
             + (related.length ? ' 관련 표기 ' + related.join(', ') + '.' : '')
             + ' 연결·별도 기준과 원문 공시를 확인해주세요.',
@@ -81,7 +99,7 @@ export function mapDartAccounts(list, reportCode, rows) {
     }
     const currency = account.currency || 'KRW';
     if (currency !== 'KRW') {
-      if (row.required) issues.push({ key: row.key, label: row.label, reason: account.account_nm + '의 공시 통화가 ' + currency + '이므로 원화 기준 억원으로 자동 환산하지 않았습니다.' });
+      if (row.required) issues.push({ key: row.key, label: row.label, kind: 'currency', reason: account.account_nm + '의 공시 통화가 ' + currency + '이므로 원화 기준 억원으로 자동 환산하지 않았습니다.' });
       continue;
     }
     const income = rules[row.key]?.statements.includes('IS');
@@ -98,7 +116,7 @@ export function mapDartAccounts(list, reportCode, rows) {
     if (row.required && (current === null || previous === null)) {
       const comparison = income && !annual ? '전년 동기' : '비교 기간';
       const missing = [current === null && '당기', previous === null && comparison].filter(Boolean).join('·');
-      issues.push({ key: row.key, label: row.label, reason: account.account_nm + ' 계정은 있으나 ' + missing + ' 금액이 비어 있거나 숫자로 제공되지 않았습니다. 원문 공시를 확인해주세요.' });
+      issues.push({ key: row.key, label: row.label, kind: 'period', reason: account.account_nm + ' 계정은 있으나 ' + missing + ' 금액이 비어 있거나 숫자로 제공되지 않았습니다. 원문 공시를 확인해주세요.' });
     }
   }
   const capexNames = ['유형자산의취득', '무형자산의취득', '유형및무형자산의취득', '유형무형자산취득'];

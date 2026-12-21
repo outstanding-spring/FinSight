@@ -4,6 +4,21 @@ import { findDartAccount } from '../shared/dartAccounts.js';
 
 const parser = new XMLParser({ ignoreAttributes: true, trimValues: true, parseTagValue: false });
 let companyCache;
+const industryCache = new Map();
+
+export async function getCompanyIndustry(corpCode, apiKey) {
+  if (!/^\d{8}$/.test(String(corpCode)) || !apiKey) return '';
+  if (industryCache.has(corpCode)) return industryCache.get(corpCode);
+  const params = new URLSearchParams({ crtfc_key: apiKey, corp_code: corpCode });
+  const response = await fetch('https://opendart.fss.or.kr/api/company.json?' + params, {
+    signal: AbortSignal.timeout(7000),
+  });
+  if (!response.ok) return '';
+  const payload = await response.json();
+  const code = payload.status === '000' ? String(payload.induty_code || '') : '';
+  if (code) industryCache.set(corpCode, code);
+  return code;
+}
 
 async function companies(apiKey) {
   if (companyCache) return companyCache;
