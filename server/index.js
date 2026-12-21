@@ -3,6 +3,8 @@ import path from 'node:path';
 import express from 'express';
 import { getCompanyIndustry, getFinancials, searchCompanies } from './dart.js';
 import { answerChat } from './chat.js';
+import { getQuarterHistory } from './quarters.js';
+import { getBenchmarks } from './benchmarks.js';
 
 dotenv.config({ path: path.resolve(process.cwd(), '.env.local') });
 const app = express();
@@ -15,6 +17,11 @@ app.disable('x-powered-by');
 app.use(express.json({ limit: '32kb' }));
 
 app.get('/api/dart/status', (_req, res) => res.json({ configured: Boolean(dartKey) }));
+app.get('/api/benchmarks', (_req,res) => res.json(getBenchmarks()));
+app.get('/api/dart/quarters', async (req,res) => {
+  try { return res.json(await getQuarterHistory(req.query,dartKey)); }
+  catch (error) { return res.status(400).json({error:error.message || '분기 조회에 실패했습니다.'}); }
+});
 app.get('/api/dart/companies', async (req, res) => {
   try {
     return res.json({ list: await searchCompanies(req.query.q, dartKey) });
