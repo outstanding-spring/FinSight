@@ -1,0 +1,93 @@
+/* Step 02 financial analysis results */
+.results-section {
+  margin-top: 22px;
+  word-break: keep-all;
+  overflow-wrap: break-word;
+}
+.results-section .result-title {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: 16px;
+  margin-bottom: 12px;
+}
+.results-section .result-title > div { min-width: 0; }
+.results-section .result-title h2 { font-size: 15px; margin: 6px 0 4px; }
+.results-section .result-title p { font-size: 9px; color: #929bab; margin: 0; line-height: 1.6; }
+.results-section .result-title .export { flex-shrink: 0; white-space: nowrap; }
+.results-section .benchmark-caption { color: #69778b; font-size: 11px; line-height: 1.6; }
+.results-section .benchmark-caption a { color: #405fc3; text-decoration: underline; }
+.results-section .result-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+.results-section .result-card {
+  min-width: 0;
+  min-height: 96px;
+  padding: 12px 14px;
+  background: #fff;
+  border: 1px solid #eaedf2;
+  border-radius: 8px;
+}
+.results-section .result-card.benchmark-positive { background: #edf9f0; border-color: #ccebd5; }
+.results-section .result-card.benchmark-negative { background: #fff0ef; border-color: #f4d4d1; }
+.results-section .result-group {
+  display: block;
+  width: max-content;
+  white-space: nowrap;
+  word-break: normal;
+  overflow-wrap: normal;
+  font-size: 8px;
+  line-height: 1.5;
+  color: #8592a7;
+}
+.results-section .result-name { font-size: 9px; color: #697487; margin-top: 6px; }
+.results-section .result-value {
+  font-family: Manrope, 'Noto Sans KR', sans-serif;
+  font-size: 19px;
+  font-weight: 700;
+  letter-spacing: -.5px;
+  margin-top: 3px;
+  color: #27334a;
+}
+.results-section .result-value small {
+  font-family: 'Noto Sans KR', sans-serif;
+  font-size: 8px;
+  font-weight: 500;
+  letter-spacing: 0;
+  margin-left: 3px;
+  color: #8791a1;
+}
+.results-section .result-note { font-size: 8px; color: #a0a8b4; margin-top: 3px; line-height: 1.6; }
+.results-section .benchmark-note { font-size: 9px; color: #586779; margin-top: 5px; line-height: 1.6; }
+.results-section .interpretation { margin-top: 11px; padding: 15px 17px; }
+.results-section .interpret-title { display: flex; align-items: center; gap: 8px; }
+.results-section .interpret-title > span {
+  color: #6e70c3; background: #f2f1ff; width: 28px; height: 28px;
+  border-radius: 7px; display: grid; place-items: center;
+}
+.results-section .interpret-title b { display: block; font-size: 10px; }
+.results-section .interpret-title small { display: block; color: #9aa3b0; font-size: 8px; margin-top: 3px; }
+.results-section .interpret-copy {
+  display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 25px; margin-top: 9px;
+}
+.results-section .interpret-copy p { font-size: 9px; color: #677386; line-height: 1.6; margin: 5px 0; }
+.results-section .interpret-copy b { color: #39475e; }
+.results-section .interpret-copy span { color: #a1a9b5; }
+.results-section .caveat {
+  border-top: 1px solid #eff1f4; padding-top: 9px; margin-top: 8px;
+  color: #a1a9b5; font-size: 8px; line-height: 1.6;
+}
+@media (max-width: 1050px) {
+  .results-section .result-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 720px) {
+  .results-section .result-title { align-items: flex-start; flex-wrap: wrap; }
+  .results-section .result-grid, .results-section .interpret-copy { grid-template-columns: 1fr; }
+}
+@media print {
+  .results-section { margin: 0; }
+  .results-section .result-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .results-section .result-card { print-color-adjust: exact; }
+}

@@ -4,6 +4,7 @@ import App from './App.jsx';
 import AppErrorBoundary from './AppErrorBoundary.jsx';
 import ErrorPage from './ErrorPage.jsx';
 import './style.css';
+import './results.css';
 
 const path = window.location.pathname.replace(/\/+$/, '') || '/';
 const page = path === '/' ? <App /> : path === '/error'
