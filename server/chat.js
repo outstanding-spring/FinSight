@@ -73,7 +73,7 @@ function openaiErrorMessage(status, code, retryAfter) {
   if (status === 401 || status === 403) return 'OpenAI API 사용 권한 또는 모델 설정을 확인해주세요.';
   if (status !== 429) return 'OpenAI 응답을 받지 못했습니다. 모델 설정과 연결 상태를 확인해주세요.';
   if (['credit_balance_exhausted', 'insufficient_quota'].includes(code)) {
-    return 'OpenAI API 잔액 또는 사용 한도를 확인해주세요. API 결제는 ChatGPT 구독과 별도입니다.';
+    return '현재 서버 크레딧 문제로 AI 검색을 이용할 수 없습니다. 관리자에게 문의해주세요.';
   }
   if (['organization_spend_limit_exceeded', 'project_spend_limit_exceeded', 'api_key_spend_limit_exceeded', 'organization_usage_limit_exceeded'].includes(code)) {
     return 'OpenAI 조직, 프로젝트 또는 API 키의 사용 한도에 도달했습니다. 해당 계정의 한도를 확인해주세요.';
