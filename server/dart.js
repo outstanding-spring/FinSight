@@ -1,5 +1,6 @@
 import AdmZip from 'adm-zip';
 import { XMLParser } from 'fast-xml-parser';
+import { findDartAccount } from '../shared/dartAccounts.js';
 
 const parser = new XMLParser({ ignoreAttributes: true, trimValues: true, parseTagValue: false });
 let companyCache;
@@ -82,7 +83,6 @@ export async function searchFilings({ corpCode, startDate, endDate, type }, apiK
   })) : [];
 }
 
-const normalize = value => String(value || '').replace(/[\s()（）·,]/g, '');
 const accounts = [
   ['revenue', '매출액', ['IS', 'CIS'], ['매출액', '영업수익', '수익매출액']],
   ['operatingIncome', '영업이익', ['IS', 'CIS'], ['영업이익', '영업이익손실']],
@@ -103,17 +103,13 @@ export function summarizeFinancials(payload, reportCode) {
     return parsed === null || !Number.isFinite(parsed) ? null : Math.round(parsed / 1000000) / 100;
   };
   const rows = {};
-  for (const [key, label, statements, aliases] of accounts) {
-    let found;
-    for (const alias of aliases) {
-      found = payload.list.find(item => statements.includes(item.sj_div) && normalize(item.account_nm) === normalize(alias));
-      if (found) break;
-    }
+  for (const [key, label, statements] of accounts) {
+    const found = findDartAccount(payload.list, key);
     if (!found) continue;
     const income = statements.includes('IS');
     const cashflow = statements.includes('CF');
     const current = cashflow ? found.thstrm_add_amount || found.thstrm_amount : found.thstrm_amount;
-    const previous = income && !annual ? found.frmtrm_q_amount || found.frmtrm_amount
+    const previous = income && !annual ? found.frmtrm_q_amount
       : cashflow ? found.frmtrm_add_amount || found.frmtrm_q_amount || found.frmtrm_amount : found.frmtrm_amount;
     const currency = found.currency || 'KRW';
     rows[key] = {
