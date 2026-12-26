@@ -413,6 +413,10 @@ def fetch_selected_company(company, year, report_label, fs_div, api_key):
     return update_rows(mapped), issues, industry
 
 
+def go_to_competitors():
+    st.session_state.main_nav = "경쟁사 비교"
+
+
 st.markdown("""
 <style>
     .block-container {max-width: 1440px; padding-top: 2rem; padding-bottom: 4rem;}
@@ -472,6 +476,8 @@ if nav == "재무 분석":
                 else:
                     found = load_csv(uploaded)
                 st.session_state.fin_rows = update_rows(found)
+                st.session_state.pop("financial_editor", None)
+                st.session_state.analysis_issues = []
                 st.session_state.analyzed = False
                 detected = st.session_state.get("imported_company_name")
                 st.success(f"{len(found)}개 계정 값을 읽었습니다." + (f" 기업명 감지: {detected}." if detected else "") + " 원문과 대조한 뒤 분석하세요.")
@@ -500,11 +506,13 @@ if nav == "재무 분석":
                     report_code = REPORTS[report_label]
                     history = get_quarter_history(company, int(year), report_code, fs_div, api_key, industry) if include_quarters else []
                 st.session_state.fin_rows = rows
+                st.session_state.pop("financial_editor", None)
                 st.session_state.analysis_issues = issues
                 st.session_state.industry_code = industry
                 st.session_state.loaded_company_name = company["name"]
                 st.session_state.analysis_context = (company, int(year), report_code, fs_div)
                 st.session_state.quarter_history = history
+                st.session_state.comparison_type = "annual" if report_code == "11011" else "quarter"
                 st.session_state.analyzed = True if include_quarters else False
                 st.success("재무제표와 분석 결과" + (" 및 최근 4개 분기 그래프" if include_quarters else " 입력값") + "를 불러왔습니다.")
                 st.rerun()
@@ -532,6 +540,7 @@ if nav == "재무 분석":
             st.session_state.analyzed = True
     if action2.button("입력 지우기", key="clear_financials"):
         st.session_state.fin_rows = initial_rows()
+        st.session_state.pop("financial_editor", None)
         st.session_state.analysis_issues = []
         st.session_state.quarter_history = []
         st.session_state.analyzed = False
@@ -539,7 +548,8 @@ if nav == "재무 분석":
 
     if st.session_state.analyzed:
         st.subheader(f"STEP 02 · {company_name or st.session_state.get('loaded_company_name') or st.session_state.get('imported_company_name') or '기업'} 재무 분석 결과")
-        st.caption(f"{st.session_state.get('period_label', f'{year}년 {report_label}')} · 손익은 {'전년 대비' if report_label == '사업보고서' else '전년 동기 대비'}, 재무상태는 전기말 대비")
+        annual_comparison = st.session_state.get("comparison_type") == "annual" or report_label == "사업보고서"
+        st.caption(f"{st.session_state.get('period_label', f'{year}년 {report_label}')} · 손익은 {'전년 대비' if annual_comparison else '전년 동기 대비'}, 재무상태는 전기말 대비")
         st.markdown("색상은 한국은행 2025년 전국 비금융 영리법인 연간 통계 참고치와 비교한 표시입니다. 분기 수치와 연간 기준의 기간 차이가 있습니다.")
         metrics = render_metric_cards(st.session_state.fin_rows, st.session_state.industry_code, report_label == "사업보고서")
         with st.expander("수치 기반 요약", expanded=True):
@@ -578,9 +588,7 @@ if nav == "재무 분석":
             if any(not period["available"] for period in history):
                 st.warning("일부 분기 공시를 조회하지 못했습니다. 확인되지 않은 값은 그래프에서 비워 둡니다.")
             st.caption("4분기 손익과 현금흐름은 연간 누적에서 3분기 누적을 뺍니다. 분기 ROE와 ROA는 연율화하지 않습니다.")
-            if st.button("경쟁사 비교하기 →", key="go_competitor"):
-                st.session_state.main_nav = "경쟁사 비교"
-                st.rerun()
+            st.button("경쟁사 비교하기 →", key="go_competitor", on_click=go_to_competitors)
 
 elif nav == "경쟁사 비교":
     st.header("경쟁사 비교")
