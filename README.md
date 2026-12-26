@@ -2,6 +2,35 @@
 
 재무제표 PDF와 CSV를 불러와 계정별 금액을 확인·수정하고, 기본 재무지표를 계산하는 포트폴리오 프로토타입입니다.
 
+## Streamlit 배포
+
+Streamlit Community Cloud 배포 진입점은 프로젝트 루트의 `app.py`입니다. 현재 React/Vite 화면은 유지되며, Streamlit 화면은 Python으로 옮긴 별도 진입점입니다.
+
+로컬에서 실행하려면 Python을 설치한 뒤 아래 명령을 실행하세요.
+
+```bash
+python -m pip install -r requirements.txt
+streamlit run app.py
+```
+
+Streamlit의 DART 조회와 AI 인사이트에 키가 필요합니다. 로컬에서는 `.streamlit/secrets.toml`을 만들고, 배포 시에는 Streamlit 앱 생성 화면의 **Advanced settings → Secrets**에 같은 TOML 형식으로 입력하세요. 키 파일은 Git에 포함되지 않습니다.
+
+```toml
+DART_API_KEY = "발급받은_DART_키"
+OPENAI_API_KEY = "발급받은_OpenAI_키"
+OPENAI_MODEL = "gpt-5.4-mini"
+```
+
+배포 절차:
+
+1. [Streamlit Community Cloud](https://share.streamlit.io/)에 GitHub 계정으로 로그인합니다.
+2. **Create app**에서 저장소 `outstanding-spring/FinSight`, 브랜치 `main`, 진입 파일 `app.py`를 선택합니다.
+3. **Advanced settings → Secrets**에 필요한 API 키를 입력하고 배포합니다.
+
+저장소가 비공개이므로 Streamlit 설정에서 GitHub 비공개 저장소 접근 권한을 연결해야 합니다. Streamlit은 연결된 저장소에 관리자 권한이 있는 계정으로 배포할 수 있습니다.
+
+Streamlit 포트는 PDF/CSV 업로드, 직접 입력, OpenDART 기업·재무제표 조회, 기본 지표 계산, 최근 4개 분기 그래프, 경쟁사 지표 비교를 포함합니다. DART 공시 검색 대화는 React 화면 기능에 포함되어 있으며 Streamlit 화면의 AI 인사이트는 현재 입력한 재무 값에 대한 질의응답을 제공합니다.
+
 ## 실행 방법
 
 Node.js 20 이상 권장
